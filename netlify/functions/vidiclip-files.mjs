@@ -5,6 +5,11 @@
  * VIDICLIP_MCP_KEY y valen 24 h: se bajan con curl/wget sin login ni cabeceras. El archivo
  * sale por streaming desde Netlify Blobs (un MP4 de ~8 MB no cabe en una respuesta normal
  * de función, que tope en 6 MB). */
+// Imports estáticos sólo para que el empaquetador de Netlify vea estas dependencias y las
+// copie al zip: el núcleo (CommonJS) las pide con require() y eso no lo rastrea desde un .mjs
+// (en producción fallaba con "Cannot find module '@notionhq/client'").
+import '@notionhq/client';
+import '@netlify/blobs';
 import core from './_shared/vidiclip-mcp-core.js';
 
 const { store, claveArchivo, firmaValida, mcpKey } = core;

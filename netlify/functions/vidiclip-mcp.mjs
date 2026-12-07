@@ -15,6 +15,13 @@
  * personaje.mp4 y musica.MP3 viven en el servidor. El render del MP4 corre en
  * vidiclip-render-background.js (hasta 15 min) y aquí sólo se consulta su estado. */
 import { timingSafeEqual, createHash, randomBytes } from 'node:crypto';
+// Imports estáticos sólo para que el empaquetador de Netlify vea estas dependencias y las
+// copie al zip: el núcleo (CommonJS) las pide con require() y eso no lo rastrea desde un .mjs
+// (en producción fallaba con "Cannot find module '@notionhq/client'").
+import '@notionhq/client';
+import '@netlify/blobs';
+import '@napi-rs/canvas';
+import 'ffmpeg-static';
 import core from './_shared/vidiclip-mcp-core.js';
 
 const {
