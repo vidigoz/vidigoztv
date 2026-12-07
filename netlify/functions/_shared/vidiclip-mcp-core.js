@@ -107,6 +107,30 @@ function canvasLib() {
   return _canvas;
 }
 
+// Proxima Nova (la primera opción de la herramienta web) es comercial: no va en el repo, que es
+// público. Vive en Netlify Blobs (store vidiclip-mcp, claves fonts/ProximaNova-*.ttf), subida con
+// `netlify blobs:set`. Si no está, todo cae en Instrument Sans como respaldo.
+const FUENTES_BLOBS = [
+  { clave: 'fonts/ProximaNova-Regular.ttf', peso: '400' },
+  { clave: 'fonts/ProximaNova-Bold.ttf', peso: '700' },
+];
+let _fuentes = null;
+function prepararFuentes() {
+  if (_fuentes) return _fuentes;
+  _fuentes = (async () => {
+    const { GlobalFonts } = canvasLib();
+    const pesos = [];
+    for (const f of FUENTES_BLOBS) {
+      try {
+        const datos = await store('eventual').get(f.clave, { type: 'arrayBuffer' });
+        if (datos && GlobalFonts.register(Buffer.from(datos), 'Proxima Nova')) pesos.push(f.peso);
+      } catch (e) { console.warn('[vidiclip] no pude cargar ' + f.clave + ': ' + e.message); }
+    }
+    return pesos.length ? { fuente: 'Proxima Nova', pesos } : { fuente: 'Instrument Sans (respaldo)', pesos: ['400', '700'] };
+  })();
+  return _fuentes;
+}
+
 // ── Notion (sólo lectura) ────────────────────────────────────────────────────
 function notionClient() {
   const { dbId, token } = getNotionConfig();
@@ -376,6 +400,7 @@ function chromaKey(imageData) {
 
 // Preview: el primer cuadro del video tal cual (a 1080×1920) reducido a 540×960.
 async function renderPreviewPng(story, L) {
+  await prepararFuentes();
   const { createCanvas, loadImage } = canvasLib();
   const calc = calcularLayout(story.historia, L);
   const img = await cargarImagenHistoria(story.imagen_url);
@@ -403,6 +428,7 @@ async function renderPreviewPng(story, L) {
 
 // Portada 1080×1920: imagen + negro 40 % + «Historias Medievales» (50 %) + título de la historia (68 %), 700.
 async function renderPortadaPng(story) {
+  await prepararFuentes();
   const img = await cargarImagenHistoria(story.imagen_url);
   const c = lienzoFondo(img, PORTADA.fondoOscuro, '#111');
   const ctx = c.getContext('2d');
@@ -449,6 +475,7 @@ async function duracionAudio(bin, archivo) {
 
 // Renderiza el reel. onProgreso(0-100). Devuelve { archivo, size_bytes, duration_sec, frames, fps, width, height }.
 async function renderVideoMp4(story, L, { duracion = REEL_SEG, dir, onProgreso } = {}) {
+  await prepararFuentes();
   const bin = ffmpegPath();
   const calc = calcularLayout(story.historia, L);
   const img = await cargarImagenHistoria(story.imagen_url);
@@ -566,7 +593,7 @@ module.exports = {
   VERSION, REEL_SEG, OUT_W, OUT_H, PREVIEW_W, PREVIEW_H, FPS, VIDEO, LAYOUT_DEFAULT, LIMITES,
   ErrorDeHerramienta, fallar, sinAcentos, slugDe,
   ESTADO_VIDICLIP, listarHistorias, historiaPorId, resolverHistoria,
-  normalizarLayout, calcularLayout, mejorLetraHistoria,
+  prepararFuentes, normalizarLayout, calcularLayout, mejorLetraHistoria,
   renderPreviewPng, renderPortadaPng, renderVideoMp4,
   store, claveLayout, claveJob, claveArchivo, leerLayout,
   urlFirmada, firmaValida, mcpKey,

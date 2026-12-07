@@ -27,7 +27,7 @@ import core from './_shared/vidiclip-mcp-core.js';
 const {
   VERSION, REEL_SEG, PREVIEW_W, PREVIEW_H, OUT_W, OUT_H, LAYOUT_DEFAULT, LIMITES, VIDEO,
   ErrorDeHerramienta, fallar, slugDe,
-  ESTADO_VIDICLIP, listarHistorias, resolverHistoria, normalizarLayout, calcularLayout, mejorLetraHistoria,
+  ESTADO_VIDICLIP, listarHistorias, resolverHistoria, prepararFuentes, normalizarLayout, calcularLayout, mejorLetraHistoria,
   renderPreviewPng, renderPortadaPng,
   store, claveLayout, claveJob, claveArchivo, leerLayout, urlFirmada, mcpKey,
 } = core;
@@ -133,6 +133,7 @@ async function ejecutar(nombre, args, ctx) {
 
   if (nombre === 'load_story') {
     const h = await resolverHistoria(args);
+    const fuente = await prepararFuentes();
     const L = await leerLayout(st, h.id);
     const calc = calcularLayout(h.historia, L);
     return {
@@ -142,12 +143,14 @@ async function ejecutar(nombre, args, ctx) {
       layout: layoutPublico(L),
       revision: calc.revision,
       story_font_px_sugerida: mejorLetraHistoria(h.historia, L),
+      fuente: fuente.fuente,
     };
   }
 
   if (nombre === 'set_layout') {
     if (!args.id) fallar('Falta «id».');
     const h = await resolverHistoria({ id: args.id });
+    await prepararFuentes();
     const base = args.reset ? LAYOUT_DEFAULT : await leerLayout(st, h.id);
     let L = normalizarLayout(base, args);
     let aviso;
@@ -181,6 +184,7 @@ async function ejecutar(nombre, args, ctx) {
     if (!args.id) fallar('Falta «id».');
     const h = await resolverHistoria({ id: args.id });
     const L = await leerLayout(st, h.id);
+    await prepararFuentes();
     const calc = calcularLayout(h.historia, L);
     const jobId = 'j' + Date.now().toString(36) + randomBytes(6).toString('hex');
     const job = {
