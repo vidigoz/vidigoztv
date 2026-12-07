@@ -1,6 +1,18 @@
 [build]
   publish   = "site"
   functions = "netlify/functions"
+  # Instala en Linux (el build de Netlify) lo que no se puede vender en el repo: el ffmpeg y el
+  # canvas nativo del MCP de Vidiclip son binarios por plataforma. El resto de deps ya vienen
+  # vendidas en netlify/functions/node_modules y npm sólo agrega lo que falta.
+  command   = "npm --prefix netlify/functions install --no-audit --no-fund"
+
+# ── MCP de Vidiclip (vidiclip-mcp, vidiclip-render-background, vidiclip-files) ─
+# Llave: VIDICLIP_MCP_KEY (Environment variables). Render con ffmpeg a 30 fps CFR;
+# el canvas y ffmpeg son nativos, por eso van completos (external_node_modules) y los
+# assets fijos (personaje, música, fuentes) viajan con la función (included_files).
+[functions."vidiclip-*"]
+  external_node_modules = ["@napi-rs/canvas", "@napi-rs/canvas-linux-x64-gnu", "ffmpeg-static"]
+  included_files = ["netlify/functions/_assets/**", "site/taller/vidiclip/files/**"]
 
 # ── Newsletter: cron (Netlify Scheduled Function) ─────────────────────────────
 # Corre cada 30 minutos y SOLO revisa si hay algún envío con scheduled_at ya vencido
